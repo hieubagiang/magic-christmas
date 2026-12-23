@@ -41,6 +41,7 @@
 
         /* Camera Preview Vandiep */
         #camera-preview {
+            display: none;   /* shown once the camera starts */
             position: absolute; top: 15px; right: 15px;
             width: 120px; height: 90px;
             border: 2px solid rgba(255,0,0,0.5); 
@@ -820,7 +821,6 @@
             groupRed = createParticleSystem('red', CONFIG.redCount, 3.5); 
             groupGift = createParticleSystem('gift', CONFIG.giftCount, 3.0); 
 
-            createPhotos();
             createDecorations();
             animate();
         }
@@ -1157,6 +1157,9 @@
             requestAnimationFrame(animate);
             const time = Date.now() * 0.001;
             const speed = 0.08;
+            // Step back for the tree so it fits a narrow (portrait) screen
+            const cameraZ = state === 'TREE' ? Math.max(100, 40 / (Math.tan(Math.PI / 6) * camera.aspect)) : 100;
+            camera.position.z += (cameraZ - camera.position.z) * 0.08;
             let handRotY = (handX - 0.5) * 4.0;
             // Auto spin & persistence for EXPLODE
             if (state === 'EXPLODE') {
@@ -1245,9 +1248,9 @@
             
             playYoutubeMusic();
             
-            // Load images first, then init 3D Vandiep
+            // The tree is already on screen; add the photos once they are loaded
             loadImages().then(() => {
-                init3D();
+                createPhotos();
                 initHandTracking();
             });
         }
@@ -1269,6 +1272,7 @@
         }
 
         function initHandTracking() {
+            document.getElementById('camera-preview').style.display = 'block';
             const video = document.getElementsByClassName('input_video')[0];
             const canvas = document.getElementById('camera-preview');
             const ctx = canvas.getContext('2d');
@@ -1375,6 +1379,7 @@
         
         // Load saved config on page load Vandiep
         window.addEventListener('DOMContentLoaded', () => {
+            init3D();   // show the Christmas tree behind the Start button
             loadFromLocalStorage().then(() => {
                 if (SIMPLE_MODE) explodeAutoSpinEnabled = true;
             });
