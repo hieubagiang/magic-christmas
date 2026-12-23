@@ -213,6 +213,20 @@
         const photoMeta = []; // { aspect: number, width: number, height: number }
         let photoCount = 0;
         
+        // ?mode=simple: only two gestures (fist / open hand), photos spin by themselves
+        const SIMPLE_MODE = new URLSearchParams(location.search).get('mode') === 'simple';
+        // Set from the photo count in createPhotos()
+        let photoScale = 1;
+
+        // Fewer photos: bigger, closer together. Each one stays in front for about 4s.
+        function fitToPhotoCount(n) {
+            const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+            photoScale = clamp(Math.sqrt(18 / n), 1, 2.1);
+            const width = 8 * photoScale * 0.75;   // typical portrait photo
+            CONFIG.photoOrbitRadius = clamp(Math.max(width * 1.35, n * width * 1.1 / (2 * Math.PI)), 12, 30);
+            explodeSpinSpeed = clamp(2 * Math.PI / (n * 4 * 60), 0.004, 0.008);   // radians per frame
+        }
+        
         // ==========================================
         // PER-USER PAGE: /<slug>.html -> users/<slug>/photos.json
         // ==========================================
@@ -979,10 +993,11 @@
 
         function createPhotos() {
             // Dynamic photo count Vandiep with preserved aspect ratio
+            if (photoCount > 0) fitToPhotoCount(photoCount);
             for (let i = 0; i < photoCount; i++) {
                 const tex = photoTextures[i];
                 const aspect = (photoMeta[i] && photoMeta[i].aspect) ? photoMeta[i].aspect : 1;
-                const targetH = 8; // world units
+                const targetH = 8 * photoScale; // world units
                 const targetW = targetH * aspect;
                 const margin = 0.30; // slimmer frame margin
 
@@ -1212,7 +1227,8 @@
                 photoMeshes.forEach((mesh, i) => {
                     if (i === selectedIndex) {
                         mesh.position.lerp(new THREE.Vector3(0, 0, 60), 0.06);
-                        mesh.scale.lerp(new THREE.Vector3(5, 5, 5), 0.06);
+                        const zoom = 5 / photoScale;
+                        mesh.scale.lerp(new THREE.Vector3(zoom, zoom, zoom), 0.06);
                         mesh.lookAt(camera.position); mesh.rotation.z = 0;
                     } else {
                         mesh.scale.lerp(new THREE.Vector3(0,0,0), 0.06);
@@ -1236,6 +1252,22 @@
             });
         }
         
+        // true: open hand, false: fist or fingertips pinched together, null: in between
+        function readSimpleGesture(lm) {
+            const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+            const palm = dist(lm[0], lm[9]);
+            const tips = [4, 8, 12, 16, 20].map(i => lm[i]);
+            const centre = {
+                x: tips.reduce((sum, p) => sum + p.x, 0) / 5,
+                y: tips.reduce((sum, p) => sum + p.y, 0) / 5
+            };
+            const spread = tips.reduce((sum, p) => sum + dist(p, centre), 0) / 5;
+            const extended = [8, 12, 16, 20].filter(i => dist(lm[i], lm[0]) > dist(lm[i - 2], lm[0]) * 1.15).length;
+            if (spread < palm * 0.35 || extended === 0) return false;
+            if (extended === 4 && dist(lm[4], lm[17]) > palm) return true;
+            return null;
+        }
+
         function initHandTracking() {
             const video = document.getElementsByClassName('input_video')[0];
             const canvas = document.getElementById('camera-preview');
@@ -1246,6 +1278,14 @@
 
             hands.onResults(results => {
                 ctx.clearRect(0,0,100,75); ctx.drawImage(results.image, 0, 0, 100, 75);
+
+                // Simple mode: no hand or an unclear one keeps the current state
+                if (SIMPLE_MODE) {
+                    const lm = results.multiHandLandmarks[0];
+                    const open = lm ? readSimpleGesture(lm) : null;
+                    if (open !== null) state = open ? 'EXPLODE' : 'TREE';
+                    return;
+                }
 
                 // --- Hand Logic Vandiep ---
                 const wasState = state;
@@ -1335,7 +1375,14 @@
         
         // Load saved config on page load Vandiep
         window.addEventListener('DOMContentLoaded', () => {
-            loadFromLocalStorage();
+            loadFromLocalStorage().then(() => {
+                if (SIMPLE_MODE) explodeAutoSpinEnabled = true;
+            });
+            if (SIMPLE_MODE) {
+                document.querySelector('.guide').textContent = '🖐 Xoè 5 ngón: mở ảnh  |  ✊ Chụm tay: cây thông';
+                document.getElementById('toggle-settings').style.display = 'none';
+                document.getElementById('settings-panel').style.display = 'none';
+            }
         });
 
         // Keyboard controls for state switching and navigation

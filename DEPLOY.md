@@ -303,3 +303,5 @@ location ~ "^/[a-z0-9-]+\.html$" {
     try_files $uri /index.html;
 }
 ```
+
+Add `?mode=simple` for two gestures only (fist: tree, open hand: photos) with auto-rotation.
