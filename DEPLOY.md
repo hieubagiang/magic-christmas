@@ -287,3 +287,19 @@ jobs:
 
 **Last Updated:** December 24, 2025  
 **Maintained by:** Hiếu Bá Giang
+
+---
+
+## 👤 Per-user pages (`https://hieuit.top/<slug>.html`)
+
+1. Put photos in `users/<slug>/` (slug: `a-z`, `0-9`, `-`).
+2. List them in `users/<slug>/photos.json`, e.g. `["1.jpg", "2.webp"]`.
+3. Commit, push, deploy. No new HTML file or Nginx change is needed.
+
+Nginx serves `index.html` for any `<slug>.html` that does not exist:
+
+```nginx
+location ~ "^/[a-z0-9-]+\.html$" {
+    try_files $uri /index.html;
+}
+```

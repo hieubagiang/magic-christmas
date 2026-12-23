@@ -214,6 +214,28 @@
         let photoCount = 0;
         
         // ==========================================
+        // PER-USER PAGE: /<slug>.html -> users/<slug>/photos.json
+        // ==========================================
+        const USER_SLUG = (() => {
+            const match = location.pathname.match(/^\/([a-z0-9-]+)\.html$/);
+            return match && match[1] !== 'index' ? match[1] : null;
+        })();
+
+        // Fixed photo URLs for this page, [] when there is no user folder
+        async function fetchUserPhotos() {
+            if (!USER_SLUG) return [];
+            try {
+                const res = await fetch(`./users/${USER_SLUG}/photos.json`, { cache: 'no-cache' });
+                if (!res.ok) return [];
+                const names = await res.json();
+                return names.map(name => `./users/${USER_SLUG}/${name}`);
+            } catch (e) {
+                console.warn('Failed to load user photos', e);
+                return [];
+            }
+        }
+        
+        // ==========================================
         // IndexedDB + Image Compression Vandiep
         // ==========================================
         const DB_NAME = 'MagicChristmas';
@@ -418,8 +440,8 @@
                     }
                 }
                 
-                // Load photos from IndexedDB
-                const photos = await getAllPhotosFromDB();
+                // Load photos from IndexedDB (user pages use their fixed photos instead)
+                const photos = USER_SLUG ? [] : await getAllPhotosFromDB();
                 if (photos && photos.length > 0) {
                     uploadedPhotos = photos;
                     const container = document.getElementById('photo-thumbnails');
@@ -632,34 +654,36 @@
         }
         
         // Load images from uploaded files or default folder Vandiep
-        function loadImages() {
+        async function loadImages() {
+            // Photos picked in Settings win over the fixed user photos
+            const sources = uploadedPhotos.length > 0 ? uploadedPhotos : await fetchUserPhotos();
             return new Promise((resolve) => {
-                // Helper to resolve when all textures are loaded
-                const maybeResolve = (expected) => {
-                    if (photoTextures.length >= expected) {
+                // Resolve once every source has loaded or failed
+                let pending = sources.length;
+                const done = () => {
+                    if (--pending === 0) {
                         photoCount = photoTextures.length;
                         console.log(`✅ Loaded ${photoCount} image texture(s)`);
                         resolve();
                     }
                 };
 
-                if (uploadedPhotos.length > 0) {
-                    const total = uploadedPhotos.length;
-                    uploadedPhotos.forEach(dataUrl => {
+                if (sources.length > 0) {
+                    sources.forEach(src => {
                         loader.load(
-                            dataUrl,
+                            src,
                             (tex) => {
                                 photoTextures.push(tex);
                                 const img = tex.image;
                                 const w = img && img.width ? img.width : 1;
                                 const h = img && img.height ? img.height : 1;
                                 photoMeta.push({ aspect: w / h, width: w, height: h });
-                                maybeResolve(total);
+                                done();
                             },
                             undefined,
                             (err) => {
-                                console.warn('Failed to load uploaded photo texture', err);
-                                maybeResolve(total);
+                                console.warn('Failed to load photo texture', err);
+                                done();
                             }
                         );
                     });
