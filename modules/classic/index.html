@@ -7,6 +7,7 @@
     
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="/shared/photos.js?v=2"></script>
+    <script src="/shared/title.js?v=1"></script>
     <script src="/shared/music.js?v=2"></script>
     <script src="/shared/fullscreen.js?v=1"></script>
     <script src="/shared/camera.js?v=4"></script>
@@ -1021,13 +1022,11 @@
             const canvas = document.createElement('canvas');
             canvas.width = 1024; canvas.height = 256;
             const ctx = canvas.getContext('2d');
-            ctx.font = 'bold italic 90px "Times New Roman"';
-            ctx.fillStyle = '#FFD700'; ctx.textAlign = 'center';
-            ctx.shadowColor = "#FF0000"; ctx.shadowBlur = 40; 
-            fillArcText(ctx, "MERRY CHRISTMAS", 512, 110, 90);
             const tex = new THREE.CanvasTexture(canvas);
             const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending });
             titleMesh = new THREE.Mesh(new THREE.PlaneGeometry(60, 15), mat);
+            titleMesh.renderOrder = 50;
+            paintTitle(canvas, tex, mat);
             titleMesh.position.set(0, 50, 0);
             scene.add(titleMesh);
 

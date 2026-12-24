@@ -7,6 +7,7 @@
     <title>Magic Christmas</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="/shared/photos.js?v=2"></script>
+    <script src="/shared/title.js?v=1"></script>
     <script src="/shared/music.js?v=2"></script>
     <script src="/shared/fullscreen.js?v=1"></script>
     <script src="/shared/camera.js?v=4"></script>
@@ -765,11 +766,6 @@
 
             // CŨ: ctx.font = '100 80px "Segoe UI Light", sans-serif';
             // MỚI: Sử dụng font Great Vibes, tăng cỡ chữ lên 120px cho đẹp
-            ctx.font = '120px "Great Vibes", cursive';
-
-            ctx.fillStyle = '#ff0000'; ctx.textAlign = 'center';
-            ctx.shadowColor = "#FFFFFF"; ctx.shadowBlur = 30;
-            fillArcText(ctx, "Merry Christmas", 612, 125, 90);
             // -----------------------------
 
             const titleTex = new THREE.CanvasTexture(titleCanvas);
@@ -780,6 +776,8 @@
 
             const titleMat = new THREE.MeshBasicMaterial({ map: titleTex, transparent: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
             titleMesh = new THREE.Mesh(new THREE.PlaneGeometry(titleWidth, titleHeight), titleMat);
+            titleMesh.renderOrder = 50;
+            paintTitle(titleCanvas, titleTex, titleMat);
             // Đặt vị trí cao hơn một chút
             titleMesh.position.set(0, CONFIG.treeHeight + CONFIG.treeYOffset - 10, 0);
             scene.add(titleMesh);
