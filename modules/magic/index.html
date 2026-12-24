@@ -1079,12 +1079,13 @@
 
         // With several people in frame, the hand that looks biggest (closest to the camera) is in control
         let controlWrist = null;   // where the controlling hand was last seen
+        let heartReadings = 0;     // readings in a row that showed a heart
         const handSize = lm => Math.max(
             Math.hypot(lm[0].x - lm[9].x, lm[0].y - lm[9].y),
             Math.hypot(lm[5].x - lm[17].x, lm[5].y - lm[17].y));
 
         function pickHand(hands) {
-            if (!hands.length) { controlWrist = null; return null; }
+            if (!hands.length) { controlWrist = null; heartReadings = 0; return null; }
             const nearest = hands.reduce((a, b) => handSize(b) > handSize(a) ? b : a);
             let chosen = nearest, switched = true;
             if (controlWrist) {
@@ -1094,10 +1095,14 @@
                 if (moved(same) < 0.2 && handSize(nearest) < handSize(same) * 1.25) { chosen = same; switched = false; }
             }
             controlWrist = { x: chosen[0].x, y: chosen[0].y };
-            // A heart needs a second hand about as close, not one from someone further back
-            const heart = hands.some(h => h !== chosen && handSize(h) > handSize(chosen) * 0.65 &&
-                Math.hypot(h[8].x - chosen[8].x, h[8].y - chosen[8].y) < 0.1);
-            return { lm: chosen, switched, heart };
+            // A heart needs a second hand about as close, not one from someone further back.
+            // The tracker sometimes reports one hand twice, so the two wrists must also be apart.
+            const size = handSize(chosen);
+            const apart = (h, point) => Math.hypot(h[point].x - chosen[point].x, h[point].y - chosen[point].y);
+            const touching = hands.some(h => h !== chosen && handSize(h) > size * 0.65 &&
+                apart(h, 8) < 0.1 && apart(h, 0) > size * 0.9 && apart(h, 9) > size * 0.6);
+            heartReadings = touching ? heartReadings + 1 : 0;
+            return { lm: chosen, switched, touching, heart: heartReadings >= 5 };
         }
 
         async function startSystem() {
@@ -1119,7 +1124,10 @@
                 const hand = pickHand(results.multiHandLandmarks || []);
 
                 // 1. Logic 2 tay (Tim)
-                if (hand && hand.heart) { state = 'HEART'; return; }
+                if (hand && hand.touching) {
+                    if (hand.heart) state = 'HEART';   // until then, stay as we are
+                    return;
+                }
 
                 // 2. Logic 1 tay
                 if (hand) {
