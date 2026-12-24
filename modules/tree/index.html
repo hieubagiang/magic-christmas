@@ -7,6 +7,7 @@
     <title>Christmas</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="/shared/photos.js?v=2"></script>
+    <script src="/shared/music.js?v=1"></script>
     <script src="/shared/fullscreen.js?v=1"></script>
     <script src="/shared/camera.js?v=4"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
@@ -146,9 +147,6 @@
         // ==========================================
         // 1. RESOURCES CONFIG
         // ==========================================
-        const MUSIC_URL = "/audio/audio.mp3";
-        let bgMusic = new Audio(MUSIC_URL);
-        bgMusic.loop = true; bgMusic.volume = 1.0;
 
         const loader = new THREE.TextureLoader();
         const photoTextures = [];
@@ -531,7 +529,7 @@
 
         async function startSystem() {
             document.getElementById('btnStart').style.display = 'none';
-            bgMusic.play().catch(e => console.log(e));
+            Music.play();
             await sceneReady;
 
             const video = document.getElementsByClassName('input_video')[0];

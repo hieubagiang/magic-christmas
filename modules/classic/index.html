@@ -7,6 +7,7 @@
     
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="/shared/photos.js?v=2"></script>
+    <script src="/shared/music.js?v=1"></script>
     <script src="/shared/fullscreen.js?v=1"></script>
     <script src="/shared/camera.js?v=4"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
@@ -158,7 +159,7 @@
         
         <label>🎵 YouTube Music Link:</label>
         <input type="text" id="youtube-link" placeholder="https://youtube.com/watch?v=..." 
-               value="https://www.youtube.com/watch?v=dQw4w9WgXcQ">
+               value="">
         <button class="btn-small" onclick="updateMusic()">Update Music</button>
         
         <button class="btn-small" onclick="clearStorage()" style="background: linear-gradient(to bottom, #8B0000, #4B0000); margin-top: 15px;">
@@ -508,7 +509,7 @@
                     await clearAllPhotosFromDB();
                     uploadedPhotos = [];
                     document.getElementById('photo-thumbnails').innerHTML = '';
-                    document.getElementById('youtube-link').value = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+                    document.getElementById('youtube-link').value = '';
                     alert('✅ Storage cleared!');
                     console.log('✅ All data cleared from IndexedDB');
                 } catch (e) {
@@ -638,18 +639,9 @@
         }
         
         function updateMusic() {
-            const link = document.getElementById('youtube-link').value;
-            const videoId = extractYoutubeId(link);
-            if (videoId) {
-                currentYoutubeId = videoId;
-                saveToLocalStorage();
-                console.log('Music updated:', videoId);
-                alert('✅ Music saved!');
-            } else {
-                alert('❌ Invalid YouTube link!');
-            }
+            if (!Music.set(document.getElementById('youtube-link').value)) alert('❌ Invalid YouTube link!');
         }
-        
+
         function extractYoutubeId(url) {
             const patterns = [
                 /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\?\/]+)/,
@@ -662,15 +654,6 @@
             return null;
         }
         
-        function playYoutubeMusic() {
-            if (!currentYoutubeId) {
-                currentYoutubeId = extractYoutubeId(document.getElementById('youtube-link').value);
-            }
-            if (currentYoutubeId) {
-                const iframe = document.getElementById('youtube-frame');
-                iframe.src = `https://www.youtube.com/embed/${currentYoutubeId}?autoplay=1&loop=1&playlist=${currentYoutubeId}&controls=0`;
-            }
-        }
         
         // Load images from uploaded files or default folder Vandiep
         async function loadImages() {
@@ -1250,7 +1233,7 @@
             document.getElementById('toggle-settings').style.display = 'none';
             document.getElementById('settings-panel').style.display = 'none';
             
-            playYoutubeMusic();
+            Music.play();
             
             // The tree is already on screen; add the photos once they are loaded
             loadImages().then(() => {

@@ -329,3 +329,15 @@ map $args $xmas_page { "~(^|&)listing($|=|&)" listing; default $xmas_module; }
 ```
 
 Both page `location` blocks send `add_header Cache-Control "no-cache";`, so an update shows on the next visit.
+
+## Default style per host, and music
+
+`christmas.hieuit.top` opens `magic` when no `theme` is given (`?mode=simple` still opens `classic`):
+
+```nginx
+map "$host:$arg_mode" $xmas_default { default classic; "christmas.hieuit.top:" magic; }
+map $arg_theme $xmas_module { default $xmas_default; classic classic; tree tree; luxury luxury; magic magic; gift gift; }
+```
+
+Music lives in `shared/music.js` (🎵 button). `?music=<YouTube link>` picks the song for a link.
+YouTube refuses to play on `127.0.0.1`, so test it on the real domain.

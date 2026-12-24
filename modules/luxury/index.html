@@ -211,6 +211,7 @@
     </style>
 
     <script src="/shared/photos.js?v=2"></script>
+    <script src="/shared/music.js?v=1"></script>
     <script src="/shared/fullscreen.js?v=1"></script>
     <script src="/shared/camera.js?v=4"></script>
 
@@ -1016,6 +1017,10 @@
         }
 
         init();
+    </script>
+    <script>
+        // no Start button here: the first tap starts the music
+        addEventListener('click', event => { if (!event.target.closest('.mu-button, .mu-panel')) Music.play(); }, { once: true });
     </script>
 </body>
 
