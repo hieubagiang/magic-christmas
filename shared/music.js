@@ -112,7 +112,8 @@
             .mu-panel select, .mu-panel input { font: 14px sans-serif; padding: 8px; border-radius: 8px; border: 0; width: 100%; box-sizing: border-box; }
             .mu-panel .row { display: flex; gap: 8px; }
             .mu-panel button { flex: 1; padding: 9px; border-radius: 8px; background: #3b4f94; }
-            .mu-panel iframe { width: 240px; height: 135px; border: 0; border-radius: 8px; }
+            /* the YouTube player only provides sound: kept off screen */
+            .mu-player { position: fixed; left: -9999px; top: 0; width: 240px; height: 135px; pointer-events: none; }
             .mu-panel small { color: #ff9aa8; min-height: 1em; }
         </style>`);
         document.body.insertAdjacentHTML('beforeend', `
@@ -122,11 +123,11 @@
                 <input type="url" placeholder="Dán link YouTube" aria-label="Link YouTube">
                 <small></small>
                 <div class="row"><button type="button" data-do="set">Phát link</button><button type="button" data-do="toggle">Bật / tắt</button></div>
-                <div><div></div></div>
-            </div>`);
+            </div>
+            <div class="mu-player" aria-hidden="true"><div></div></div>`);
         button = document.querySelector('.mu-button');
         panel = document.querySelector('.mu-panel');
-        holder = panel.lastElementChild.firstElementChild;
+        holder = document.querySelector('.mu-player').firstElementChild;
         select = panel.querySelector('select');
         const input = panel.querySelector('input'), note = panel.querySelector('small');
         PRESETS.forEach(p => select.add(new Option(p.name, p.id)));
