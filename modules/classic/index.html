@@ -6,6 +6,7 @@
     <title>Magic Christmas - Final Clean</title>
     
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="/shared/photos.js?v=2"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
@@ -231,19 +232,16 @@
         // ==========================================
         // PER-USER PAGE: /<slug>.html -> users/<slug>/photos.json
         // ==========================================
-        const USER_SLUG = (() => {
-            const match = location.pathname.match(/^\/([a-z0-9-]+)\.html$/);
-            return match && match[1] !== 'index' ? match[1] : null;
-        })();
+        const USER_SLUG = window.XMAS_SLUG;   // set by /shared/photos.js
 
         // Fixed photo URLs for this page, [] when there is no user folder
         async function fetchUserPhotos() {
             if (!USER_SLUG) return [];
             try {
-                const res = await fetch(`./users/${USER_SLUG}/photos.json`, { cache: 'no-cache' });
+                const res = await fetch(`/users/${USER_SLUG}/photos.json`, { cache: 'no-cache' });
                 if (!res.ok) return [];
                 const names = await res.json();
-                return names.map(name => `./users/${USER_SLUG}/${name}`);
+                return names.map(name => `/users/${USER_SLUG}/${name}`);
             } catch (e) {
                 console.warn('Failed to load user photos', e);
                 return [];
@@ -707,7 +705,7 @@
                     let index = 1;
                     const found = [];
                     const tryNext = () => {
-                        const url = `./images/image${index}.jpeg`;
+                        const url = `/images/image${index}.jpeg`;
                         const probe = new Image();
                         probe.onload = () => {
                             loader.load(

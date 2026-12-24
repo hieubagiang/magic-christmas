@@ -290,18 +290,31 @@ jobs:
 
 ---
 
-## 👤 Per-user pages (`https://hieuit.top/<slug>.html`)
+## 📁 Layout
 
-1. Put photos in `users/<slug>/` (slug: `a-z`, `0-9`, `-`).
-2. List them in `users/<slug>/photos.json`, e.g. `["1.jpg", "2.webp"]`.
-3. Commit, push, deploy. No new HTML file or Nginx change is needed.
-
-Nginx serves `index.html` for any `<slug>.html` that does not exist:
-
-```nginx
-location ~ "^/[a-z0-9-]+\.html$" {
-    try_files $uri /index.html;
-}
+```
+modules/{classic,tree,luxury,magic}/index.html   # one Christmas theme each
+shared/photos.js, shared/sample/                 # photo loading and sample photos
+users/<slug>/ + photos.json                      # one folder per person
+audio/, images/                                  # shared assets
+archive/                                         # old versions
 ```
 
-Add `?mode=simple` for two gestures only (fist: tree, open hand: photos) with auto-rotation.
+## 👤 Per-user pages (`https://hieuit.top/<slug>.html`)
+
+1. Put photos in `users/<slug>/` and list them in `users/<slug>/photos.json`.
+2. Commit, push, deploy.
+3. `?theme=tree|luxury|magic` picks another module (default `classic`).
+   `?mode=simple` (classic only): two gestures and auto-rotation.
+
+To give a person their own domain, add it to `hosts` in `shared/photos.js`
+and to the Nginx `server_name`.
+
+## Nginx routing
+
+```nginx
+map $arg_theme $xmas_module { default classic; tree tree; luxury luxury; magic magic; }
+# inside the server block:
+location = / { try_files /modules/$xmas_module/index.html =404; }
+location ~ "^/[a-z0-9-]+\.html$" { try_files $uri /modules/$xmas_module/index.html; }
+```
