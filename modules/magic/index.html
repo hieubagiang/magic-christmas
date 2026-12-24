@@ -1064,6 +1064,29 @@
         // Show the tree as soon as the photos are in, before Start is pressed
         const sceneReady = photosReady.then(init3D);
 
+        // With several people in frame, the hand that looks biggest (closest to the camera) is in control
+        let controlWrist = null;   // where the controlling hand was last seen
+        const handSize = lm => Math.max(
+            Math.hypot(lm[0].x - lm[9].x, lm[0].y - lm[9].y),
+            Math.hypot(lm[5].x - lm[17].x, lm[5].y - lm[17].y));
+
+        function pickHand(hands) {
+            if (!hands.length) { controlWrist = null; return null; }
+            const nearest = hands.reduce((a, b) => handSize(b) > handSize(a) ? b : a);
+            let chosen = nearest, switched = true;
+            if (controlWrist) {
+                const moved = lm => Math.hypot(lm[0].x - controlWrist.x, lm[0].y - controlWrist.y);
+                const same = hands.reduce((a, b) => moved(b) < moved(a) ? b : a);
+                // Stay with the same hand unless another is clearly closer, so control does not flicker
+                if (moved(same) < 0.2 && handSize(nearest) < handSize(same) * 1.25) { chosen = same; switched = false; }
+            }
+            controlWrist = { x: chosen[0].x, y: chosen[0].y };
+            // A heart needs a second hand about as close, not one from someone further back
+            const heart = hands.some(h => h !== chosen && handSize(h) > handSize(chosen) * 0.65 &&
+                Math.hypot(h[8].x - chosen[8].x, h[8].y - chosen[8].y) < 0.1);
+            return { lm: chosen, switched, heart };
+        }
+
         async function startSystem() {
             document.getElementById('btnStart').style.display = 'none';
             started = true;
@@ -1075,22 +1098,22 @@
             const canvas = document.getElementById('camera-preview');
             const ctx = canvas.getContext('2d');
             const hands = new Hands({ locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}` });
-            hands.setOptions({ maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
+            hands.setOptions({ maxNumHands: 4, modelComplexity: 1, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
 
             hands.onResults(results => {
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
                 ctx.drawImage(results.image, 0, 0, canvas.width, canvas.height);
 
+                const hand = pickHand(results.multiHandLandmarks || []);
+
                 // 1. Logic 2 tay (Tim)
-                if (results.multiHandLandmarks.length === 2) {
-                    const h1 = results.multiHandLandmarks[0]; const h2 = results.multiHandLandmarks[1];
-                    const distIndex = Math.hypot(h1[8].x - h2[8].x, h1[8].y - h2[8].y);
-                    if (distIndex < 0.1) { state = 'HEART'; return; }
-                }
+                if (hand && hand.heart) { state = 'HEART'; return; }
 
                 // 2. Logic 1 tay
-                if (results.multiHandLandmarks.length > 0) {
-                    const lm = results.multiHandLandmarks[0];
+                if (hand) {
+                    const lm = hand.lm;
+                    // Another person's hand must not count as a wave
+                    if (hand.switched) lastHandX = lm[9].x;
 
                     // --- LOGIC VẪY TAY XOAY ẢNH ---
                     const currentHandX = lm[9].x;
