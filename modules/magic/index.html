@@ -8,7 +8,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="/shared/photos.js?v=2"></script>
     <script src="/shared/fullscreen.js?v=1"></script>
-    <script src="/shared/camera.js?v=1"></script>
+    <script src="/shared/camera.js?v=2"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js"  crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
@@ -137,7 +137,7 @@
 <body>
     <div id="error-log"></div>
 
-    <div id="ui-layer">
+    <div id="ui-layer" class="stay">
         <div class="guide"></div>
         <button id="btnTree" hidden>🎄</button>
         <button id="btnHeart" hidden>❤️</button>
@@ -1131,7 +1131,7 @@
             hands.setOptions({ maxNumHands: 4, modelComplexity: 0, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
 
             hands.onResults(results => {
-                showCameraFrame(canvas, results.image, 128);
+                showCameraFrame(canvas, results.image);
 
                 if (state === 'PHOTOHEART') return;
 

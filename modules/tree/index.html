@@ -8,7 +8,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="/shared/photos.js?v=2"></script>
     <script src="/shared/fullscreen.js?v=1"></script>
-    <script src="/shared/camera.js?v=1"></script>
+    <script src="/shared/camera.js?v=2"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
@@ -544,7 +544,7 @@
             hands.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
 
             hands.onResults(results => {
-                showCameraFrame(canvas, results.image, 112);
+                showCameraFrame(canvas, results.image);
 
 
                 // Kiểm tra 2 tay làm trái tim
