@@ -211,6 +211,7 @@
     </style>
 
     <script src="/shared/photos.js?v=2"></script>
+    <script src="/shared/camera.js?v=1"></script>
 
     <script type="importmap">
         {
@@ -858,6 +859,7 @@
             if (navigator.mediaDevices?.getUserMedia) {
                 try {
                     const stream = await navigator.mediaDevices.getUserMedia(constraints);
+                    fitCameraBox(document.getElementById('webcam-wrapper'), video, 160);
                     video.srcObject = stream;
                     video.addEventListener("loadeddata", predictWebcam);
                     debugInfo.innerText = "Webcam active. Show hand.";
