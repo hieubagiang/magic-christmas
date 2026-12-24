@@ -8,7 +8,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="/shared/photos.js?v=2"></script>
     <script src="/shared/fullscreen.js?v=1"></script>
-    <script src="/shared/camera.js?v=2"></script>
+    <script src="/shared/camera.js?v=4"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js"  crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
@@ -137,7 +137,7 @@
 <body>
     <div id="error-log"></div>
 
-    <div id="ui-layer" class="stay">
+    <div id="ui-layer">
         <div class="guide"></div>
         <button id="btnTree" hidden>🎄</button>
         <button id="btnHeart" hidden>❤️</button>
@@ -771,7 +771,7 @@
 
             ctx.fillStyle = '#ff0000'; ctx.textAlign = 'center';
             ctx.shadowColor = "#FFFFFF"; ctx.shadowBlur = 30;
-            ctx.fillText("Merry Christmas", 612, 160);
+            fillArcText(ctx, "Merry Christmas", 612, 125, 90);
             // -----------------------------
 
             const titleTex = new THREE.CanvasTexture(titleCanvas);

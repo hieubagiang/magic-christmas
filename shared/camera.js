@@ -1,13 +1,59 @@
-// The camera box is a small thumbnail in the bottom left corner, so it never covers the title.
+// The camera box sits in the top right corner, like a video call.
 // Its shape follows the camera: 3:4 when the picture is portrait (phone held upright), 4:3 otherwise.
+// On upright screens the tree and its title are lowered so the box does not cover them.
 (() => {
-    const LONG_SIDE = 76;
+    const LONG_SIDE = 96, TOP = 12;
     document.head.insertAdjacentHTML('beforeend', `<style>
-        #camera-preview, #webcam-wrapper { top: auto !important; right: auto !important; z-index: 80;
-            left: 12px !important; bottom: calc(env(safe-area-inset-bottom) + 12px) !important; }
-        body.camera-on #ui-layer:not(.stay) { bottom: calc(env(safe-area-inset-bottom) + 100px); }
+        #camera-preview, #webcam-wrapper { position: fixed !important; z-index: 80;
+            top: calc(env(safe-area-inset-top) + ${TOP}px) !important; right: 12px !important;
+            left: auto !important; bottom: auto !important; }
         #debug-info { display: none; }
+        @media (orientation: portrait) {
+            #ui-layer h1 { padding-top: 34px; background: none; }
+        }
     </style>`);
+
+    // Title bent into an arch: the middle at baseY, both ends `sag` pixels lower
+    window.fillArcText = (ctx, text, centerX, baseY, sag) => {
+        const total = ctx.measureText(text).width, align = ctx.textAlign;
+        ctx.textAlign = 'center';
+        let before = '';
+        for (const letter of text) {
+            const width = ctx.measureText(letter).width;
+            const x = ctx.measureText(before).width + width / 2 - total / 2;
+            const u = x / (total / 2);
+            ctx.save();
+            ctx.translate(centerX + x, baseY + sag * u * u);
+            ctx.rotate(Math.atan(2 * sag * u / (total / 2)));
+            ctx.fillText(letter, 0, 0);
+            ctx.restore();
+            before += letter;
+        }
+        ctx.textAlign = align;
+    };
+
+    // Three.js pages with a title above the tree (globals: camera, titleMesh, state)
+    let shift = 0, target = 0;
+    const lower = () => {
+        requestAnimationFrame(lower);
+        if (typeof titleMesh === 'undefined' || !titleMesh || !camera) return;
+        if (innerHeight <= innerWidth) {
+            if (camera.view && camera.view.enabled) camera.clearViewOffset();
+            shift = 0;
+            return;
+        }
+        if (state === 'TREE') {
+            // only the ends of the arch reach under the box: where their top would be without lowering
+            const top = new THREE.Vector3(0, titleMesh.position.y + titleMesh.geometry.parameters.height * -0.02, 0)
+                .applyMatrix4(titleMesh.parent.matrixWorld).project(camera);
+            target = Math.max(0, TOP + LONG_SIDE + 8 - ((1 - top.y) / 2 * innerHeight - shift));
+        } else {
+            target = 0;   // photos use the whole screen
+        }
+        shift += (target - shift) * 0.12;
+        camera.setViewOffset(innerWidth, innerHeight, 0, -shift, innerWidth, innerHeight);
+    };
+    requestAnimationFrame(lower);
 
     const boxSize = (width, height, longSide) => height > width
         ? [longSide * 3 / 4, longSide]
@@ -28,7 +74,6 @@
             canvas.width = boxW * 2;      // twice the CSS size, for sharp phone screens
             canvas.height = boxH * 2;
             fit(canvas, width, height, LONG_SIDE);
-            document.body.classList.add('camera-on');
             canvas.dataset.live = '1';
         }
         const scale = Math.max(canvas.width / width, canvas.height / height);

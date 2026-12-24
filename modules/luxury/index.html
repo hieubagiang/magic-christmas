@@ -212,7 +212,7 @@
 
     <script src="/shared/photos.js?v=2"></script>
     <script src="/shared/fullscreen.js?v=1"></script>
-    <script src="/shared/camera.js?v=2"></script>
+    <script src="/shared/camera.js?v=4"></script>
 
     <script type="importmap">
         {
@@ -234,8 +234,18 @@
 
     <div id="canvas-container"></div>
 
-    <div id="ui-layer" class="stay">
-        <h1>Merry Christmas</h1>
+    <div id="ui-layer">
+        <h1 aria-label="Merry Christmas">
+            <svg viewBox="0 0 400 130" style="display:block;width:min(100%, 480px);margin:0 auto;overflow:visible">
+                <defs>
+                    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#eebb66"/></linearGradient>
+                    <path id="arch" d="M14 118 Q200 14 386 118" fill="none"/>
+                </defs>
+                <text fill="url(#gold)" style="-webkit-text-fill-color:url(#gold);font-size:36px;letter-spacing:3px">
+                    <textPath href="#arch" startOffset="50%" text-anchor="middle">Merry Christmas</textPath>
+                </text>
+            </svg>
+        </h1>
     </div>
 
     <div id="webcam-wrapper">
