@@ -104,6 +104,11 @@
         timer = setInterval(() => showCenter(centerIndex + 1), 3500);
     }
 
+    function zoom() {
+        big.src = photos[centerIndex];
+        viewer.hidden = false;
+    }
+
     function build(urls) {
         photos = urls;
         const add = src => {
@@ -117,13 +122,13 @@
             const i = tiles.length % photos.length;
             const img = add(photos[i]);
             img.style.transitionDelay = tiles.length * 25 + 'ms';
-            img.onclick = () => showCenter(i);
+            img.onclick = () => { showCenter(i); zoom(); };
             tiles.push({ img, row, col });
         }));
         center = add(photos[0]);
         center.className = 'ph-center';
         center.style.transitionDelay = tiles.length * 25 + 'ms';
-        center.onclick = () => { big.src = photos[centerIndex]; viewer.hidden = false; };
+        center.onclick = zoom;
     }
 
     let shown = false;

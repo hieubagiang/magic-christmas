@@ -150,7 +150,7 @@
     <video class="input_video" style="display:none"></video>
     <canvas id="camera-preview"></canvas>
 
-    <script src="/modules/magic/heart.js?v=1"></script>
+    <script src="/modules/magic/heart.js?v=2"></script>
 
     <script type="x-shader/x-vertex" id="vertexShader">
         varying vec2 vUv;
@@ -988,8 +988,25 @@
                 }
                 return;
             }
-            state = state === 'EXPLODE' ? 'PHOTO_ZOOM' : 'EXPLODE';
+            if (state === 'EXPLODE') {
+                // Zoom the photo under the finger; a tap elsewhere zooms the front one
+                const i = photoAt(e.clientX, e.clientY);
+                if (i >= 0) {
+                    selectedIndex = i;
+                    galleryAngle = i * Math.PI * 2 / photoMeshes.length;
+                }
+                state = 'PHOTO_ZOOM';
+            } else state = 'EXPLODE';
         });
+        const raycaster = new THREE.Raycaster();
+        function photoAt(x, y) {
+            raycaster.setFromCamera(new THREE.Vector2(x / window.innerWidth * 2 - 1, 1 - y / window.innerHeight * 2), camera);
+            const hit = raycaster.intersectObjects(photoMeshes.filter(m => m.visible), true)[0];
+            if (!hit) return -1;
+            let object = hit.object;
+            while (object && !photoMeshes.includes(object)) object = object.parent;
+            return photoMeshes.indexOf(object);
+        }
         document.getElementById('btnTree').onclick = () => { state = 'TREE'; };
         // Photo heart view: hand gestures are off until the tree button is pressed
         document.getElementById('btnHeart').onclick = () => { state = 'PHOTOHEART'; };
