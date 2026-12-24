@@ -327,3 +327,5 @@ nginx needs a second map after `$xmas_module`, used by both `location` blocks:
 ```nginx
 map $args $xmas_page { "~(^|&)listing($|=|&)" listing; default $xmas_module; }
 ```
+
+Both page `location` blocks send `add_header Cache-Control "no-cache";`, so an update shows on the next visit.
