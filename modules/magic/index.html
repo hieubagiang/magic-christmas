@@ -321,6 +321,7 @@
         let galleryAngle = 0;       // Góc quay hiện tại của vòng tròn ảnh
         let galleryVelocity = 0.002; // Tốc độ quay tự động (Rất chậm)
         let lastHandX = 0.5;        // Vị trí tay cũ để tính hướng vẫy
+        let handSmoothX = 0.5;
 
         // ==========================================
         // 3. THREE.JS SYSTEM
@@ -939,7 +940,8 @@
                 const front = i === selectedIndex;
                 let x = d * Math.min(viewW * 0.62, viewH * 0.42), z = -Math.abs(d) * 14;
                 let scale = Math.min(viewW * 0.68 / width, viewH * 0.55 / PHOTO_HEIGHT);
-                if (Math.abs(d) > 0.5) scale *= 0.85;
+                const off = Math.min(1, Math.abs(d));
+                scale *= 1 - 0.15 * off * off * (3 - 2 * off);   // no jump halfway
                 if (zoomed) {
                     scale = front ? Math.min(viewW * 0.94 / width, viewH * 0.68 / PHOTO_HEIGHT) : 0;
                     if (front) { x = 0; z = 0; }
@@ -948,8 +950,9 @@
                 const target = new THREE.Vector3(x, camera.position.y + viewH * 0.05, camera.position.z - PHOTO_DISTANCE + z);
                 // A photo wrapping around jumps to the other side instead of flying across
                 if (Math.abs(mesh.position.x - target.x) > viewW * 1.5) mesh.position.copy(target);
-                mesh.position.lerp(target, 0.18);
-                mesh.scale.lerp(new THREE.Vector3(scale, scale, scale), 0.18);
+                const ease = 1 - Math.pow(0.82, frames);
+                mesh.position.lerp(target, ease);
+                mesh.scale.lerp(new THREE.Vector3(scale, scale, scale), ease);
                 mesh.rotation.set(0, 0, 0);
                 mesh.visible = zoomed || Math.abs(d) < 2.5;
                 const order = 100 - Math.round(Math.abs(d) * 10);
@@ -989,7 +992,12 @@
         });
         document.getElementById('btnTree').onclick = () => { state = 'TREE'; };
 
+        let lastFrame = performance.now(), frames = 1;   // frames of 1/60 s since the last draw
+
         function animate() {
+            const now = performance.now();
+            frames = Math.min(4, (now - lastFrame) / (1000 / 60));
+            lastFrame = now;
 
             requestAnimationFrame(animate);
             const time = Date.now() * 0.001;
@@ -1014,10 +1022,10 @@
             // ============================================
 
             // Ảnh đang phóng to thì đứng yên
-            if (state !== 'PHOTO_ZOOM') galleryAngle += galleryVelocity;
+            if (state !== 'PHOTO_ZOOM') galleryAngle += galleryVelocity * frames;
 
             // Ma sát: Giảm dần tốc độ vẫy tay để nó không quay mãi mãi
-            galleryVelocity *= 0.95;
+            galleryVelocity *= Math.pow(0.95, frames);
 
             // Duy trì một tốc độ quay nền cực nhẹ (Mặc định)
             // Nếu tốc độ quá nhỏ, gán về mức thấp nhất để ảnh luôn trôi nhẹ
@@ -1103,7 +1111,7 @@
             const canvas = document.getElementById('camera-preview');
             const ctx = canvas.getContext('2d');
             const hands = new Hands({ locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}` });
-            hands.setOptions({ maxNumHands: 4, modelComplexity: 1, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
+            hands.setOptions({ maxNumHands: 4, modelComplexity: 0, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
 
             hands.onResults(results => {
                 showCameraFrame(canvas, results.image, 128);
@@ -1117,10 +1125,12 @@
                 if (hand) {
                     const lm = hand.lm;
                     // Another person's hand must not count as a wave
-                    if (hand.switched) lastHandX = lm[9].x;
+                    if (hand.switched) lastHandX = handSmoothX = lm[9].x;
 
                     // --- LOGIC VẪY TAY XOAY ẢNH ---
-                    const currentHandX = lm[9].x;
+                    // Landmarks shake by a few pixels: smooth them and ignore tiny moves
+                    handSmoothX += (lm[9].x - handSmoothX) * 0.5;
+                    const currentHandX = handSmoothX;
                     // Tính độ lệch: Tay di chuyển bao nhiêu so với khung hình trước
                     const deltaX = currentHandX - lastHandX;
 
@@ -1128,7 +1138,9 @@
                     if (state === 'EXPLODE' || state === 'PHOTO_ZOOM') {
                         // Nhân với hệ số 0.1 để tạo độ nhạy vừa phải
                         // Dấu trừ (-) để đảo chiều cho thuận mắt (Vẫy phải -> Ảnh trôi sang phải)
-                        galleryVelocity -= deltaX * 0.55;
+                        if (Math.abs(deltaX) > 0.008) {
+                            galleryVelocity = THREE.MathUtils.clamp(galleryVelocity - deltaX * 0.55, -0.07, 0.07);
+                        }
                     }
                     lastHandX = currentHandX; // Lưu vị trí cũ
                     handX = currentHandX;
@@ -1150,8 +1162,14 @@
                 }
             });
 
+            let lastTracked = 0;
             const cameraUtils = new Camera(video, {
-                onFrame: async () => { await hands.send({ image: video }); }, width: 320, height: 240
+                // Hand tracking shares the thread with drawing: about 15 readings a second are enough
+                onFrame: async () => {
+                    if (performance.now() - lastTracked < 66) return;
+                    lastTracked = performance.now();
+                    await hands.send({ image: video });
+                }, width: 320, height: 240
             });
             cameraUtils.start();
         }
