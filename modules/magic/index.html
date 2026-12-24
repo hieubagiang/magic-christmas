@@ -118,12 +118,12 @@
             font-style: italic;
         }
 
-        #btnTree {
+        #btnTree, #btnHeart {
             padding: 10px 18px;
             animation: none;
         }
 
-        #btnTree[hidden] {
+        #btnTree[hidden], #btnHeart[hidden] {
             display: none;
         }
 
@@ -139,12 +139,15 @@
     <div id="ui-layer">
         <div class="guide"></div>
         <button id="btnTree" hidden>🎄</button>
+        <button id="btnHeart" hidden>❤️</button>
         <button id="btnStart" onclick="startSystem()">Start</button>
     </div>
 
     <div id="canvas-container"></div>
     <video class="input_video" style="display:none"></video>
     <canvas id="camera-preview"></canvas>
+
+    <script src="/modules/magic/heart.js?v=1"></script>
 
     <script type="x-shader/x-vertex" id="vertexShader">
         varying vec2 vUv;
@@ -991,6 +994,8 @@
             state = state === 'EXPLODE' ? 'PHOTO_ZOOM' : 'EXPLODE';
         });
         document.getElementById('btnTree').onclick = () => { state = 'TREE'; };
+        // Photo heart view: hand gestures are off until the tree button is pressed
+        document.getElementById('btnHeart').onclick = () => { state = 'PHOTOHEART'; };
 
         let lastFrame = performance.now(), frames = 1;   // frames of 1/60 s since the last draw
 
@@ -1035,6 +1040,8 @@
             }
 
             document.getElementById('btnTree').hidden = state === 'TREE';
+            document.getElementById('btnHeart').hidden = !started || state === 'PHOTOHEART';
+            photoHeart.toggle(state === 'PHOTOHEART', photoTextures.map(t => t.image.src));
             if (started) document.querySelector('.guide').textContent =
                 state === 'TREE' ? 'Chạm hoặc xoè tay để mở ảnh 🖐' :
                 state === 'EXPLODE' ? 'Vuốt để xem · chạm để phóng to' :
@@ -1063,6 +1070,10 @@
                 loveMesh.scale.set(s, s, 1);
                 groupBaseDust.visible = false;
                 groupShootingStars.visible = false;
+                photoMeshes.forEach(m => { m.visible = false; });
+
+            } else if (state === 'PHOTOHEART') {
+                titleMesh.visible = false; starMesh.visible = false; loveMesh.visible = false;
                 photoMeshes.forEach(m => { m.visible = false; });
 
             } else if (state === 'EXPLODE' || state === 'PHOTO_ZOOM') {
@@ -1121,6 +1132,8 @@
             hands.onResults(results => {
                 showCameraFrame(canvas, results.image, 128);
 
+                if (state === 'PHOTOHEART') return;
+
                 const hand = pickHand(results.multiHandLandmarks || []);
 
                 // 1. Logic 2 tay (Tim)
@@ -1174,7 +1187,7 @@
             const cameraUtils = new Camera(video, {
                 // Hand tracking shares the thread with drawing: about 15 readings a second are enough
                 onFrame: async () => {
-                    if (performance.now() - lastTracked < 66) return;
+                    if (state === 'PHOTOHEART' || performance.now() - lastTracked < 66) return;
                     lastTracked = performance.now();
                     await hands.send({ image: video });
                 }, width: 320, height: 240
