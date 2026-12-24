@@ -73,3 +73,6 @@ node_modules/
 
 # Original photos, kept locally only
 originals/
+
+# Saved third-party pages, reference only
+archive/save/

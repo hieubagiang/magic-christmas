@@ -22,11 +22,32 @@
         .wrong { animation: shake .4s; }
         @keyframes shake { 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
         #tree-screen { justify-content: flex-end; padding-bottom: calc(env(safe-area-inset-bottom) + 7vh); box-sizing: border-box; color: #1b2a55; font-weight: 700; }
-        #wish { position: fixed; top: calc(env(safe-area-inset-top) + 4vh); left: 6vw; right: 6vw; text-align: center; font-size: 18px; line-height: 1.6; white-space: pre-line; text-shadow: 0 2px 6px #000; }
-        #album { position: fixed; left: 0; right: 0; top: 30vh; bottom: 6vh; }
-        .card { position: absolute; left: 50%; top: 50%; width: min(64vw, 40vh); aspect-ratio: 3 / 4; box-sizing: border-box; padding: 9px 9px 30px; background: #fffdf6; border-radius: 10px; box-shadow: 0 12px 30px #0009; transition: transform .7s, opacity .7s; }
-        .card img { width: 100%; height: 100%; object-fit: cover; border-radius: 4px; display: block; }
-        #music { position: fixed; z-index: 5; right: 12px; top: calc(env(safe-area-inset-top) + 8px); border: 0; border-radius: 20px; padding: 7px 12px; background: #ffffff26; color: #fff; font: 500 13px Mali, cursive; }
+        #gift { pointer-events: none; }
+        #gift.hidden .photo { pointer-events: none; }
+        .photo { position: absolute; left: 0; top: 0; padding: 4px; border: 0; border-radius: 12px; background: #fffdf6; box-shadow: 0 0 18px #ffd76a66, 0 8px 18px #0008; pointer-events: auto;
+            opacity: 0; transform: translateY(40px) scale(.4); transition: opacity .7s, transform .9s cubic-bezier(.2,1.4,.4,1); animation: float 4s ease-in-out infinite alternate; }
+        .photo img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 9px; }
+        #gift:not(.hidden) .photo { opacity: 1; transform: rotate(var(--tilt)); }
+        @keyframes float { from { translate: 0 -6px; } to { translate: 0 6px; } }
+        .action { position: fixed; bottom: calc(env(safe-area-inset-bottom) + 18px); border: 0; border-radius: 24px; padding: 10px 18px; background: #ffffff26; color: #fff; font: 700 14px Mali, cursive; pointer-events: auto; }
+        #back { left: 14px; }
+        #letter { right: 14px; font-size: 30px; padding: 6px 16px; animation: bounce 1.2s infinite; }
+        @keyframes bounce { 50% { translate: 0 -8px; } }
+        .overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: #050a1ee0; transition: opacity .35s; }
+        .overlay.hidden .paper, .overlay.hidden button { pointer-events: none; }
+        .paper { width: min(84vw, 360px); padding: 26px 22px; border-radius: 22px; background: #fffaf0; color: #3a2b20; text-align: center; box-shadow: 0 20px 50px #0009; }
+        .paper h2 { margin: 0 0 12px; color: #c62828; }
+        #wish { min-height: 9em; line-height: 1.7; white-space: pre-line; }
+        .paper button { margin-top: 14px; border: 0; border-radius: 20px; padding: 9px 26px; background: #c62828; color: #fff; font: 700 14px Mali, cursive; }
+        #big { max-width: 92vw; max-height: 80vh; border-radius: 14px; }
+        #viewer button { position: fixed; border: 0; border-radius: 50%; width: 46px; height: 46px; background: #ffffff2e; color: #fff; font-size: 26px; }
+        #close { top: calc(env(safe-area-inset-top) + 56px); right: 14px; }
+        #prev { left: 10px; bottom: 6vh; }
+        #next { right: 10px; bottom: 6vh; }
+        #loading { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: #0d1530; transition: opacity .5s; }
+        #music { position: fixed; z-index: 5; left: 50%; translate: -50% 0; bottom: calc(env(safe-area-inset-bottom) + 22px); border: 0; border-radius: 20px; padding: 7px 14px; background: #ffffff26; color: #fff; font: 500 13px Mali, cursive; white-space: nowrap; }
+        #music.playing::before { content: '💿'; display: inline-block; margin-right: 4px; animation: spin 2s linear infinite; }
+        @keyframes spin { to { rotate: 360deg; } }
     </style>
 </head>
 <body>
@@ -43,9 +64,27 @@
     <div class="screen hidden" id="tree-screen">Chạm vào cây thông nhé 🎄</div>
 
     <div class="screen hidden" id="gift">
-        <div id="wish"></div>
-        <div id="album"></div>
+        <div id="photos"></div>
+        <button class="action" id="back">Cây thông 🎄</button>
+        <button class="action" id="letter" aria-label="Mở thư">💌</button>
     </div>
+
+    <div class="overlay hidden" id="modal">
+        <div class="paper">
+            <h2>Merry Christmas! 🎄</h2>
+            <div id="wish"></div>
+            <button id="done">Đóng</button>
+        </div>
+    </div>
+
+    <div class="overlay hidden" id="viewer">
+        <img id="big" alt="">
+        <button id="close">×</button>
+        <button id="prev">‹</button>
+        <button id="next">›</button>
+    </div>
+
+    <div id="loading">Đang gói quà... 🎁</div>
 
     <button id="music">♪ Nhạc</button>
     <audio id="audio" src="/audio/audio.mp3" loop preload="auto"></audio>
@@ -54,7 +93,7 @@
 // A light front door for the gift, not real protection: the code is visible in this file.
 const PASS = '1234';
 const WISH = new URLSearchParams(location.search).get('msg') ||
-    'Merry Christmas! 🎄\nChúc bạn một mùa Noel thật ấm áp,\nnhiều niềm vui bất ngờ\nvà luôn rạng rỡ như những tấm ảnh này ✨';
+    'Chúc bạn một mùa Noel thật ấm áp,\nnhiều niềm vui bất ngờ\nvà luôn rạng rỡ như những tấm ảnh này ✨';
 
 const $ = id => document.getElementById(id);
 let stage = 'lock';       // lock -> tree -> gift
@@ -93,6 +132,8 @@ function press(key) {
 
 // ---------- Music ----------
 const playMusic = () => $('audio').play().catch(e => console.warn('Music blocked', e));
+$('audio').onplay = () => $('music').classList.add('playing');
+$('audio').onpause = () => $('music').classList.remove('playing');
 $('music').onclick = event => {
     event.stopPropagation();
     $('audio').paused ? playMusic() : $('audio').pause();
@@ -183,55 +224,82 @@ function draw(now) {
 }
 requestAnimationFrame(draw);
 
-// ---------- Gift: typed wish and photo album ----------
-let cards = [], current = 0;
-function place() {
-    const n = cards.length;
+// ---------- Gift: floating photos, viewer and letter ----------
+let urls = [], current = 0, typing;
+
+// Photo size follows the count: the column count that gives the biggest cards
+function layout() {
+    const cards = [...$('photos').children], n = cards.length;
+    if (!n) return;
+    const top = 56, areaW = W - 20, areaH = H - top - 84, ratio = 3 / 4;
+    let best = { w: 0 };
+    for (let cols = 1; cols <= n; cols++) {
+        const rows = Math.ceil(n / cols);
+        const w = Math.min(areaW / cols, areaH / rows * ratio);
+        if (w > best.w) best = { w, cols, rows };
+    }
+    const { w, cols, rows } = best, cellW = areaW / cols, cellH = areaH / rows;
     cards.forEach((card, i) => {
-        let off = (i - current + n) % n;
-        if (off > n / 2) off -= n;                   // shortest way round
-        const far = Math.abs(off);
-        card.style.transform = `translate(-50%, -50%) translateX(${off * 42}%) scale(${1 - Math.min(far, 3) * .16}) rotate(${off * 5}deg)`;
-        card.style.opacity = far > 2 ? 0 : 1 - far * .25;
-        card.style.zIndex = 10 - far;
+        const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols);
+        const width = w * .9, height = width / ratio;
+        card.style.width = `${width}px`;
+        card.style.height = `${height}px`;
+        card.style.left = `${W / 2 + (i % cols - (inRow - 1) / 2) * cellW - width / 2}px`;
+        card.style.top = `${top + row * cellH + (cellH - height) / 2}px`;
     });
 }
-function step(by) {
-    if (!cards.length) return;
-    current = (current + by + cards.length) % cards.length;
-    place();
+addEventListener('resize', layout);
+
+function show(index) {
+    current = (index + urls.length) % urls.length;
+    $('big').src = urls[current];
+    $('viewer').classList.remove('hidden');
 }
 
-function openGift() {
-    go('gift');
+const photosReady = getPhotoUrls().then(list => {
+    urls = list;
+    return Promise.all(urls.map((url, i) => new Promise(done => {
+        const card = document.createElement('button');
+        card.className = 'photo';
+        card.style.setProperty('--tilt', `${(i % 2 ? 1 : -1) * random(1, 5)}deg`);
+        card.style.transitionDelay = `${.5 + i * .12}s`;
+        card.style.animationDelay = `${-random(0, 4)}s`;
+        card.onclick = () => show(i);
+        const img = new Image();
+        img.onload = img.onerror = done;
+        img.src = url;
+        card.appendChild(img);
+        $('photos').appendChild(card);
+    })));
+}).then(layout);
+
+// Hide the loading screen when the photos are in, or after 6s on a slow network
+Promise.race([photosReady, new Promise(done => setTimeout(done, 6000))]).then(() => {
+    $('loading').classList.add('hidden');
+    setTimeout(() => $('loading').remove(), 600);
+});
+
+$('tree-screen').onclick = () => go('gift');
+$('back').onclick = () => go('tree');
+
+$('letter').onclick = () => {
+    $('modal').classList.remove('hidden');
     const letters = [...WISH];
     let shown = 0;
-    const typing = setInterval(() => {
+    clearInterval(typing);
+    typing = setInterval(() => {
         $('wish').textContent = letters.slice(0, ++shown).join('');
         if (shown >= letters.length) clearInterval(typing);
     }, 45);
-    setInterval(() => step(1), 3000);
-}
+};
+$('done').onclick = () => $('modal').classList.add('hidden');
 
-getPhotoUrls().then(urls => {
-    cards = urls.map(url => {
-        const card = document.createElement('div');
-        card.className = 'card';
-        const img = new Image();
-        img.src = url;
-        card.appendChild(img);
-        $('album').appendChild(card);
-        return card;
-    });
-    place();
-});
-
-$('tree-screen').onclick = openGift;
-
-// Swipe to browse, tap to go to the next photo
+$('close').onclick = () => $('viewer').classList.add('hidden');
+$('prev').onclick = () => show(current - 1);
+$('next').onclick = () => show(current + 1);
 let startX = 0;
-$('album').addEventListener('pointerdown', e => { startX = e.clientX; });
-$('album').addEventListener('pointerup', e => step(e.clientX - startX > 40 ? -1 : 1));
+$('big').addEventListener('pointerdown', e => { startX = e.clientX; e.preventDefault(); });
+$('big').addEventListener('pointerup', e => show(current + (e.clientX - startX > 40 ? -1 : 1)));
 </script>
 </body>
 </html>
