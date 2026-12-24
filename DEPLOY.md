@@ -293,7 +293,7 @@ jobs:
 ## 📁 Layout
 
 ```
-modules/{classic,tree,luxury,magic}/index.html   # one Christmas theme each
+modules/{classic,tree,luxury,magic,gift}/index.html   # one Christmas theme each
 shared/photos.js, shared/sample/                 # photo loading and sample photos
 users/<slug>/ + photos.json                      # one folder per person
 audio/, images/                                  # shared assets
@@ -304,7 +304,7 @@ archive/                                         # old versions
 
 1. Put photos in `users/<slug>/` and list them in `users/<slug>/photos.json`.
 2. Commit, push, deploy.
-3. `?theme=tree|luxury|magic` picks another module (default `classic`).
+3. `?theme=tree|luxury|magic|gift` picks another module (default `classic`).
    `?mode=simple` (classic only): two gestures and auto-rotation.
 
 To give a person their own domain, add it to `hosts` in `shared/photos.js`
@@ -313,7 +313,7 @@ and to the Nginx `server_name`.
 ## Nginx routing
 
 ```nginx
-map $arg_theme $xmas_module { default classic; tree tree; luxury luxury; magic magic; }
+map $arg_theme $xmas_module { default classic; tree tree; luxury luxury; magic magic; gift gift; }
 # inside the server block:
 location = / { try_files /modules/$xmas_module/index.html =404; }
 location ~ "^/[a-z0-9-]+\.html$" { try_files $uri /modules/$xmas_module/index.html; }

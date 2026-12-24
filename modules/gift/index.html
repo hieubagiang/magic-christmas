@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Merry Christmas</title>
+    <link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&display=swap" rel="stylesheet">
+    <script src="/shared/photos.js?v=2"></script>
+    <style>
+        html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1530; color: #fff; font-family: Mali, cursive; }
+        body { user-select: none; -webkit-user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+        canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+        .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity .6s; }
+        .hidden { opacity: 0; pointer-events: none; }
+        .panel { width: min(78vw, 320px); padding: 24px; border-radius: 28px; text-align: center; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+        .panel h1 { margin: 0 0 18px; font-size: 26px; color: #ffd76a; }
+        #dots span { display: inline-block; width: 16px; height: 16px; margin: 0 7px; border-radius: 50%; border: 2px solid #fff8; }
+        #dots span.on { background: #ffd76a; border-color: #ffd76a; }
+        #keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 22px; }
+        #keys button { height: 54px; border: 0; border-radius: 16px; background: rgba(255,255,255,.12); color: #fff; font: 700 20px Mali, cursive; }
+        #keys button:active { background: rgba(255,215,106,.5); }
+        .wrong { animation: shake .4s; }
+        @keyframes shake { 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+        #tree-screen { justify-content: flex-end; padding-bottom: calc(env(safe-area-inset-bottom) + 7vh); box-sizing: border-box; color: #1b2a55; font-weight: 700; }
+        #wish { position: fixed; top: calc(env(safe-area-inset-top) + 4vh); left: 6vw; right: 6vw; text-align: center; font-size: 18px; line-height: 1.6; white-space: pre-line; text-shadow: 0 2px 6px #000; }
+        #album { position: fixed; left: 0; right: 0; top: 30vh; bottom: 6vh; }
+        .card { position: absolute; left: 50%; top: 50%; width: min(64vw, 40vh); aspect-ratio: 3 / 4; box-sizing: border-box; padding: 9px 9px 30px; background: #fffdf6; border-radius: 10px; box-shadow: 0 12px 30px #0009; transition: transform .7s, opacity .7s; }
+        .card img { width: 100%; height: 100%; object-fit: cover; border-radius: 4px; display: block; }
+        #music { position: fixed; z-index: 5; right: 12px; top: calc(env(safe-area-inset-top) + 8px); border: 0; border-radius: 20px; padding: 7px 12px; background: #ffffff26; color: #fff; font: 500 13px Mali, cursive; }
+    </style>
+</head>
+<body>
+    <canvas id="sky"></canvas>
+
+    <div class="screen" id="lock">
+        <div class="panel">
+            <h1>Nhập mã để mở quà 🎁</h1>
+            <div id="dots"><span></span><span></span><span></span><span></span></div>
+            <div id="keys"></div>
+        </div>
+    </div>
+
+    <div class="screen hidden" id="tree-screen">Chạm vào cây thông nhé 🎄</div>
+
+    <div class="screen hidden" id="gift">
+        <div id="wish"></div>
+        <div id="album"></div>
+    </div>
+
+    <button id="music">♪ Nhạc</button>
+    <audio id="audio" src="/audio/audio.mp3" loop preload="auto"></audio>
+
+<script>
+// A light front door for the gift, not real protection: the code is visible in this file.
+const PASS = '1234';
+const WISH = new URLSearchParams(location.search).get('msg') ||
+    'Merry Christmas! 🎄\nChúc bạn một mùa Noel thật ấm áp,\nnhiều niềm vui bất ngờ\nvà luôn rạng rỡ như những tấm ảnh này ✨';
+
+const $ = id => document.getElementById(id);
+let stage = 'lock';       // lock -> tree -> gift
+let since = 0;            // time the current stage started
+
+function go(next) {
+    stage = next;
+    since = performance.now();
+    $('lock').classList.toggle('hidden', next !== 'lock');
+    $('tree-screen').classList.toggle('hidden', next !== 'tree');
+    $('gift').classList.toggle('hidden', next !== 'gift');
+}
+
+// ---------- Keypad ----------
+let typed = '';
+function press(key) {
+    typed = key === '⌫' ? typed.slice(0, -1) : (typed + key).slice(0, 4);
+    [...$('dots').children].forEach((dot, i) => dot.classList.toggle('on', i < typed.length));
+    if (typed.length < 4) return;
+    if (typed === PASS) {
+        playMusic();
+        setTimeout(() => go('tree'), 250);
+    } else {
+        const panel = document.querySelector('.panel');
+        panel.classList.add('wrong');
+        setTimeout(() => { panel.classList.remove('wrong'); typed = ''; press('⌫'); }, 420);
+    }
+}
+['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].forEach(key => {
+    const button = document.createElement('button');
+    button.textContent = key;
+    if (key) button.onclick = () => press(key);
+    else button.style.visibility = 'hidden';
+    $('keys').appendChild(button);
+});
+
+// ---------- Music ----------
+const playMusic = () => $('audio').play().catch(e => console.warn('Music blocked', e));
+$('music').onclick = event => {
+    event.stopPropagation();
+    $('audio').paused ? playMusic() : $('audio').pause();
+};
+
+// ---------- Sky: snow, snow hill and tree ----------
+const canvas = $('sky'), ctx = canvas.getContext('2d');
+const colors = ['#ffd76a', '#ff5d73', '#6ee7a0', '#6fc3ff', '#ffffff'];
+const random = (a, b) => a + Math.random() * (b - a);
+const flakes = Array.from({ length: 150 }, () => ({ x: Math.random(), y: Math.random(), r: random(.6, 2.6), v: random(.0005, .002) }));
+// Each point: height 0 (bottom) to 1 (top), angle around the trunk, distance from the trunk
+const leaves = Array.from({ length: 1400 }, (_, i) => {
+    const h = 1 - Math.sqrt(Math.random());
+    const light = i % 7 === 0;
+    return {
+        h, a: random(0, Math.PI * 2), d: light ? 1 : Math.sqrt(Math.random()),
+        r: light ? random(2, 3.4) : random(1, 2.2),
+        color: light ? colors[i % colors.length] : `hsl(${random(135, 160)} 65% ${random(30, 55)}%)`,
+        fx: random(-1, 1), fy: random(-1, 1), light
+    };
+});
+let W, H;
+function resize() {
+    const ratio = Math.min(devicePixelRatio, 2);
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * ratio; canvas.height = H * ratio;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+}
+addEventListener('resize', resize);
+resize();
+
+function dot(x, y, r, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+function star(x, y, r) {
+    ctx.save();
+    ctx.shadowColor = '#ffd76a'; ctx.shadowBlur = 20; ctx.fillStyle = '#ffe58a';
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+        const radius = i % 2 ? r * .45 : r, a = -Math.PI / 2 + i * Math.PI / 5;
+        ctx.lineTo(x + Math.cos(a) * radius, y + Math.sin(a) * radius);
+    }
+    ctx.fill();
+    ctx.restore();
+}
+
+function draw(now) {
+    requestAnimationFrame(draw);
+    ctx.clearRect(0, 0, W, H);
+    flakes.forEach(f => {
+        f.y = (f.y + f.v) % 1;
+        dot((f.x + Math.sin(now / 1500 + f.r * 9) * .01) * W, f.y * H, f.r, '#ffffffaa');
+    });
+    if (stage === 'lock') return;
+
+    const t = (now - since) / 1000;
+    const height = Math.min(H * .52, W * 1.2), width = Math.min(W * .4, height * .42);
+    const cx = W / 2, base = H * .72;
+
+    if (stage === 'tree') {
+        ctx.fillStyle = '#e8eefc';
+        ctx.beginPath();
+        ctx.moveTo(0, H);
+        for (let x = 0; x <= W + 20; x += 20) ctx.lineTo(x, H * .78 + Math.sin(x / 70) * 8);
+        ctx.lineTo(W, H);
+        ctx.fill();
+    }
+
+    // The tree grows from the bottom; after the tap it flies apart
+    const grow = stage === 'tree' ? Math.min(1, t / 2) : 1;
+    const burst = stage === 'gift' ? 1 - Math.pow(1 - Math.min(1, t / 1.6), 3) : 0;
+    leaves.forEach((p, i) => {
+        if (p.h > grow) return;
+        const angle = p.a + now / 2500;
+        let x = cx + Math.cos(angle) * p.d * width * (1 - p.h);
+        let y = base - p.h * height + Math.sin(angle) * p.d * width * .18 * (1 - p.h);
+        x += p.fx * W * .8 * burst;
+        y += p.fy * H * .7 * burst;
+        ctx.globalAlpha = (p.light ? .65 + .35 * Math.sin(now / 250 + i) : .9) * (1 - burst * .7);
+        dot(x, y, p.r, p.color);
+    });
+    ctx.globalAlpha = 1;
+    if (stage === 'tree' && grow === 1) star(cx, base - height - 6, 17 + Math.sin(now / 300) * 2);
+}
+requestAnimationFrame(draw);
+
+// ---------- Gift: typed wish and photo album ----------
+let cards = [], current = 0;
+function place() {
+    const n = cards.length;
+    cards.forEach((card, i) => {
+        let off = (i - current + n) % n;
+        if (off > n / 2) off -= n;                   // shortest way round
+        const far = Math.abs(off);
+        card.style.transform = `translate(-50%, -50%) translateX(${off * 42}%) scale(${1 - Math.min(far, 3) * .16}) rotate(${off * 5}deg)`;
+        card.style.opacity = far > 2 ? 0 : 1 - far * .25;
+        card.style.zIndex = 10 - far;
+    });
+}
+function step(by) {
+    if (!cards.length) return;
+    current = (current + by + cards.length) % cards.length;
+    place();
+}
+
+function openGift() {
+    go('gift');
+    const letters = [...WISH];
+    let shown = 0;
+    const typing = setInterval(() => {
+        $('wish').textContent = letters.slice(0, ++shown).join('');
+        if (shown >= letters.length) clearInterval(typing);
+    }, 45);
+    setInterval(() => step(1), 3000);
+}
+
+getPhotoUrls().then(urls => {
+    cards = urls.map(url => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        const img = new Image();
+        img.src = url;
+        card.appendChild(img);
+        $('album').appendChild(card);
+        return card;
+    });
+    place();
+});
+
+$('tree-screen').onclick = openGift;
+
+// Swipe to browse, tap to go to the next photo
+let startX = 0;
+$('album').addEventListener('pointerdown', e => { startX = e.clientX; });
+$('album').addEventListener('pointerup', e => step(e.clientX - startX > 40 ? -1 : 1));
+</script>
+</body>
+</html>
