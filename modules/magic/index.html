@@ -778,26 +778,48 @@
 
             // 3. Tạo chữ I LOVE YOU (Cập nhật Font mới)
             const loveCanvas = document.createElement('canvas');
-            loveCanvas.width = 1024; loveCanvas.height = 256;
+            loveCanvas.width = 1024; loveCanvas.height = 320;
             const lCtx = loveCanvas.getContext('2d');
-
-            // --- THAY ĐỔI FONT TẠI ĐÂY ---
-            lCtx.font = '130px "Great Vibes", cursive';
-            lCtx.fillStyle = '#ff0000';
-            lCtx.textAlign = 'center';
-            lCtx.shadowColor = "#FF69B4"; // Bóng hồng cho chữ Love
-            lCtx.shadowBlur = 40;
-            lCtx.fillText("I Love You", 512, 150);
-            // -----------------------------
-
             const loveTex = new THREE.CanvasTexture(loveCanvas);
-            const loveAspectRatio = loveCanvas.width / loveCanvas.height;
-            const loveHeight = 15;
-            const loveWidth = loveHeight * loveAspectRatio;
+            // White letters with a dark rim on a soft shade, readable over the pink particles
+            const drawLove = () => {
+                lCtx.clearRect(0, 0, 1024, 320);
+                lCtx.save();
+                lCtx.translate(512, 160);
+                lCtx.scale(1, 0.32);
+                const shade = lCtx.createRadialGradient(0, 0, 0, 0, 0, 500);
+                shade.addColorStop(0, 'rgba(20, 0, 40, 0.85)');
+                shade.addColorStop(0.65, 'rgba(20, 0, 40, 0.65)');
+                shade.addColorStop(1, 'rgba(20, 0, 40, 0)');
+                lCtx.fillStyle = shade;
+                lCtx.fillRect(-512, -500, 1024, 1000);
+                lCtx.restore();
+                lCtx.font = '190px "Great Vibes", cursive';
+                lCtx.textAlign = 'center';
+                lCtx.textBaseline = 'middle';
+                lCtx.lineJoin = 'round';
+                lCtx.lineWidth = 16;
+                lCtx.strokeStyle = '#a0004f';
+                lCtx.strokeText('I Love You', 512, 160, 900);
+                lCtx.shadowColor = '#ff4fa3';
+                lCtx.shadowBlur = 30;
+                lCtx.fillStyle = '#ffffff';
+                lCtx.fillText('I Love You', 512, 160, 900);
+                lCtx.shadowBlur = 0;
+                loveTex.needsUpdate = true;
+            };
+            drawLove();
+            document.fonts.load('190px "Great Vibes"').then(drawLove);
 
-            const loveMat = new THREE.MeshBasicMaterial({ map: loveTex, transparent: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+            // As wide as the screen allows (the text sits 80 units from the camera)
+            const viewWidth = 2 * 80 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+            const loveWidth = Math.min(64, viewWidth * 0.98);
+            const loveHeight = loveWidth * loveCanvas.height / loveCanvas.width;
+
+            const loveMat = new THREE.MeshBasicMaterial({ map: loveTex, transparent: true, depthTest: false });
             loveMesh = new THREE.Mesh(new THREE.PlaneGeometry(loveWidth, loveHeight), loveMat);
-            loveMesh.position.set(0, -10 + CONFIG.treeYOffset, 20);
+            loveMesh.renderOrder = 500;
+            loveMesh.position.set(0, 2 + CONFIG.treeYOffset, 20);
             loveMesh.visible = false;
             scene.add(loveMesh);
         }
@@ -819,6 +841,8 @@
 
             const count = positions.length / 3;
             if (targetState === 'TREE') {
+                group.scale.set(1, 1, 1);
+                group.position.y = 0;
                 group.rotation.y = -time * 0.2;
 
                 const bottomY = -CONFIG.treeHeight / 2 + CONFIG.treeYOffset;
@@ -845,7 +869,10 @@
             } else if (targetState === 'HEART') {
                 group.rotation.y = 0;
                 const beat = 1 + Math.pow(Math.sin(time * 4), 6) * 0.15;
-                group.scale.set(beat, beat, beat);
+                // shrunk on narrow screens so both halves of the heart stay visible
+                const size = beat * Math.min(1, camera.aspect * 1.15);
+                group.scale.set(size, size, size);
+                group.position.y = 14;   // above the snow at the bottom
                 for (let i = 0; i < count; i++) {
                     colors[i * 3] = 0.8; colors[i * 3 + 1] = 0.2; colors[i * 3 + 2] = 0.6;
                     if (i % 2 === 0) sizes[i] = baseSize * 1.5; else sizes[i] = 0;
@@ -854,6 +881,7 @@
                 group.geometry.attributes.size.needsUpdate = true;
             } else {
                 group.scale.set(1, 1, 1);
+                group.position.y = 0;
                 group.rotation.y += (handRotY - group.rotation.y) * 0.05;
                 for (let i = 0; i < count; i++) {
                     sizes[i] = baseSize;
