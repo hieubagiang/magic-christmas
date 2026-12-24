@@ -318,3 +318,12 @@ map $arg_theme $xmas_module { default classic; tree tree; luxury luxury; magic m
 location = / { try_files /modules/$xmas_module/index.html =404; }
 location ~ "^/[a-z0-9-]+\.html$" { try_files $uri /modules/$xmas_module/index.html; }
 ```
+
+## Listing page
+
+`?listing` (e.g. `/?listing`, `/thanh.html?listing`) shows every style with a preview.
+nginx needs a second map after `$xmas_module`, used by both `location` blocks:
+
+```nginx
+map $args $xmas_page { "~(^|&)listing($|=|&)" listing; default $xmas_module; }
+```
